@@ -1,0 +1,12 @@
+{
+  "locationId": "ghl_location_demo_12345",
+  "contactId": "ghl_contact_abc123",
+  "firstName": "Jordan",
+  "lastName": "Martinez",
+  "email": "jordan.martinez@example.com",
+  "phone": "+15551234567",
+  "pipelineId": "pipeline_cdl_training",
+  "pipelineStageId": "stage_actively_training",
+  "opportunityId": "opp_xyz789",
+  "status": "Actively Training"
+}

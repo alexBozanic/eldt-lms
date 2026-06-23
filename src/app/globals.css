@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f6f9;
+  --foreground: #1a2332;
+  --surface: #eef1f6;
+  --surface-raised: #ffffff;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --accent: #0ea5e9;
+  --border: #d8dee9;
+  --muted: #5c6b80;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+.input-field {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9375rem;
+}
+
+.input-field:focus {
+  outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  border-color: var(--primary);
+}
+
+.btn-primary {
+  border-radius: 0.75rem;
+  background: var(--primary);
+  color: white;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: opacity 0.15s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+}
+
+.lesson-content {
+  line-height: 1.75;
+  color: var(--foreground);
+}
+
+.lesson-content h1,
+.lesson-content h2,
+.lesson-content h3,
+.lesson-content h4 {
+  margin-top: 1.75em;
+  margin-bottom: 0.65em;
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.35;
+}
+
+.lesson-content h1:first-child,
+.lesson-content h2:first-child,
+.lesson-content h3:first-child {
+  margin-top: 0;
+}
+
+.lesson-content p {
+  margin-bottom: 1.1em;
+}
+
+.lesson-content strong {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.lesson-content ul,
+.lesson-content ol {
+  margin: 1em 0 1.25em 1.25em;
+}
+
+.lesson-content li {
+  margin-bottom: 0.5em;
+}
+
+.lesson-content hr {
+  margin: 2em 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.lesson-content blockquote {
+  margin: 1.25em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--primary);
+  color: var(--muted);
+}

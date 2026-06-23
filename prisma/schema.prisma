@@ -1,0 +1,375 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  active
+  suspended
+  trial
+}
+
+enum UserRole {
+  PLATFORM_ADMIN
+  SCHOOL_ADMIN
+  INSTRUCTOR
+  STUDENT
+}
+
+enum UserStatus {
+  active
+  invited
+  disabled
+}
+
+enum StudentStatus {
+  active
+  inactive
+}
+
+enum CredentialType {
+  class_a
+  class_b
+  class_a_upgrade
+  passenger
+  school_bus
+  hazmat
+}
+
+enum CourseStatus {
+  draft
+  published
+  archived
+}
+
+enum QuizOwnerType {
+  lesson
+  module
+}
+
+enum QuizType {
+  practice
+  graded
+}
+
+enum EnrollmentStatus {
+  active
+  completed
+  withdrawn
+  expired
+}
+
+enum ProgressState {
+  not_started
+  in_progress
+  completed
+}
+
+enum CertificateStatus {
+  issued
+  revoked
+}
+
+model Tenant {
+  id        String       @id @default(cuid())
+  name      String
+  slug      String       @unique
+  status    TenantStatus @default(trial)
+  plan      String?
+  settings  Json         @default("{}")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  schools      School[]
+  users        User[]
+  students     Student[]
+  courses      Course[]
+  modules      Module[]
+  lessons      Lesson[]
+  quizzes      Quiz[]
+  enrollments  Enrollment[]
+  progress     Progress[]
+  quizAttempts QuizAttempt[]
+  certificates Certificate[]
+
+  @@map("tenants")
+}
+
+model School {
+  id                String   @id @default(cuid())
+  tenantId          String   @map("tenant_id")
+  name              String
+  signupCode        String?  @unique @map("signup_code")
+  brandLogoUrl      String?  @map("brand_logo_url")
+  brandPrimaryColor String?  @map("brand_primary_color")
+  contactEmail      String?  @map("contact_email")
+  address           Json?
+  settings          Json     @default("{}")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users        User[]
+  students     Student[]
+  courses      Course[]
+  enrollments  Enrollment[]
+  certificates Certificate[]
+
+  @@index([tenantId])
+  @@map("schools")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  tenantId     String?    @map("tenant_id")
+  schoolId     String?    @map("school_id")
+  email        String
+  passwordHash String     @map("password_hash")
+  fullName     String     @map("full_name")
+  role         UserRole
+  status       UserStatus @default(active)
+  lastLoginAt  DateTime?  @map("last_login_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  tenant  Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  school  School?  @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  student Student?
+
+  @@unique([email])
+  @@index([tenantId])
+  @@map("users")
+}
+
+model Student {
+  id           String        @id @default(cuid())
+  tenantId     String        @map("tenant_id")
+  schoolId     String        @map("school_id")
+  userId       String        @unique @map("user_id")
+  firstName    String        @map("first_name")
+  lastName     String        @map("last_name")
+  email        String?
+  phone        String?
+  dateOfBirth  DateTime?     @map("date_of_birth") @db.Date
+  externalRef  String?       @map("external_ref")
+  accessCode   String?       @unique @map("access_code")
+  status       StudentStatus @default(active)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments  Enrollment[]
+  quizAttempts QuizAttempt[]
+  certificates Certificate[]
+
+  @@index([tenantId])
+  @@index([schoolId])
+  @@map("students")
+}
+
+model Course {
+  id             String         @id @default(cuid())
+  tenantId       String         @map("tenant_id")
+  schoolId       String         @map("school_id")
+  title          String
+  credentialType CredentialType @map("credential_type")
+  description    String?        @db.Text
+  passThreshold  Decimal        @default(80.00) @map("pass_threshold") @db.Decimal(5, 2)
+  status         CourseStatus   @default(published)
+  version        Int            @default(1)
+  isTemplate     Boolean        @default(false) @map("is_template")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  modules      Module[]
+  quizzes      Quiz[]
+  enrollments  Enrollment[]
+  certificates Certificate[]
+
+  @@index([tenantId])
+  @@index([schoolId])
+  @@map("courses")
+}
+
+model Module {
+  id           String   @id @default(cuid())
+  tenantId     String   @map("tenant_id")
+  courseId     String   @map("course_id")
+  code         String
+  title        String
+  description  String?  @db.Text
+  sequence     Int
+  federalUnits Json     @default("[]") @map("federal_units")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@unique([courseId, code])
+  @@index([tenantId])
+  @@index([courseId])
+  @@map("modules")
+}
+
+model Lesson {
+  id               String   @id @default(cuid())
+  tenantId         String   @map("tenant_id")
+  moduleId         String   @map("module_id")
+  code             String
+  title            String
+  description      String?  @db.Text
+  objectives       Json     @default("[]")
+  keyConcepts      Json     @default("[]") @map("key_concepts")
+  estimatedMinutes Int?     @map("estimated_minutes")
+  contentRef       String?  @map("content_ref")
+  content          String?  @db.Text
+  sequence         Int
+  federalUnits     Json     @default("[]") @map("federal_units")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  module   Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress Progress[]
+
+  @@unique([moduleId, code])
+  @@index([tenantId])
+  @@index([moduleId])
+  @@map("lessons")
+}
+
+model Quiz {
+  id             String        @id @default(cuid())
+  tenantId       String        @map("tenant_id")
+  courseId       String        @map("course_id")
+  ownerType      QuizOwnerType @map("owner_type")
+  ownerId        String        @map("owner_id")
+  quizType       QuizType      @default(practice) @map("quiz_type")
+  title          String
+  passThreshold  Decimal       @default(80.00) @map("pass_threshold") @db.Decimal(5, 2)
+  maxAttempts    Int?          @map("max_attempts")
+  questions      Json          @default("[]")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  quizAttempts QuizAttempt[]
+
+  @@index([tenantId])
+  @@index([courseId])
+  @@index([ownerType, ownerId])
+  @@map("quizzes")
+}
+
+model Enrollment {
+  id              String           @id @default(cuid())
+  tenantId        String           @map("tenant_id")
+  schoolId        String           @map("school_id")
+  courseId        String           @map("course_id")
+  studentId       String           @map("student_id")
+  status          EnrollmentStatus @default(active)
+  progressPercent Decimal          @default(0.00) @map("progress_percent") @db.Decimal(5, 2)
+  overallScore    Decimal?         @map("overall_score") @db.Decimal(5, 2)
+  enrolledAt      DateTime         @default(now()) @map("enrolled_at")
+  completedAt     DateTime?        @map("completed_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  progress     Progress[]
+  quizAttempts QuizAttempt[]
+  certificate  Certificate?
+
+  @@index([tenantId])
+  @@index([studentId])
+  @@index([courseId])
+  @@map("enrollments")
+}
+
+model Progress {
+  id               String        @id @default(cuid())
+  tenantId         String        @map("tenant_id")
+  enrollmentId     String        @map("enrollment_id")
+  lessonId         String        @map("lesson_id")
+  state            ProgressState @default(not_started)
+  timeSpentSeconds Int           @default(0) @map("time_spent_seconds")
+  completedAt      DateTime?     @map("completed_at")
+  lastViewedAt     DateTime?     @map("last_viewed_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson     Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+  @@index([tenantId])
+  @@index([enrollmentId])
+  @@map("progress")
+}
+
+model QuizAttempt {
+  id            String    @id @default(cuid())
+  tenantId      String    @map("tenant_id")
+  quizId        String    @map("quiz_id")
+  studentId     String    @map("student_id")
+  enrollmentId  String    @map("enrollment_id")
+  attemptNumber Int       @map("attempt_number")
+  score         Decimal   @db.Decimal(5, 2)
+  passed        Boolean
+  startedAt     DateTime  @default(now()) @map("started_at")
+  submittedAt   DateTime? @map("submitted_at")
+  answers       Json      @default("{}")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  quiz       Quiz       @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, studentId, attemptNumber])
+  @@index([tenantId])
+  @@index([enrollmentId])
+  @@map("quiz_attempts")
+}
+
+model Certificate {
+  id                String            @id @default(cuid())
+  tenantId          String            @map("tenant_id")
+  schoolId          String            @map("school_id")
+  studentId         String            @map("student_id")
+  enrollmentId      String            @unique @map("enrollment_id")
+  courseId          String            @map("course_id")
+  certificateNumber String            @unique @map("certificate_number")
+  credentialType    CredentialType    @map("credential_type")
+  finalScore        Decimal           @map("final_score") @db.Decimal(5, 2)
+  issuedAt          DateTime          @default(now()) @map("issued_at")
+  pdfRef            String?           @map("pdf_ref")
+  status            CertificateStatus @default(issued)
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  school     School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("certificates")
+}

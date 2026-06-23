@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: cdl
+      POSTGRES_PASSWORD: cdl_password
+      POSTGRES_DB: cdl_training
+    volumes:
+      - cdl_pg_data:/var/lib/postgresql/data
+
+volumes:
+  cdl_pg_data:
